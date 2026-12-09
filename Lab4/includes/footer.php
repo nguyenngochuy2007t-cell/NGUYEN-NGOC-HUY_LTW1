@@ -15,7 +15,7 @@
                 </div>
                 <div class="col-md-4">
                     <p class="small text-muted">
-                        Họ tên: Lê Thanh Phi Vũ<br>
+                        Họ tên: Nguyễn Ngọc Huy<br>
                     </p>
                 </div>
             </div>
