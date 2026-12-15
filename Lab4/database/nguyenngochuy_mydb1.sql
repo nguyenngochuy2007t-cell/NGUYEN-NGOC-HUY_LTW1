@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS `nguyentanhieu_mydb1` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE `nguyentanhieu_mydb1`;
+CREATE DATABASE IF NOT EXISTS `nguyenngochuy_mydb1` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `nguyenngochuy_mydb1`;
 
 -- --------------------------------------------------------
 -- Bảng students (Trang 3)
