@@ -1,39 +1,30 @@
 <?php
 require_once __DIR__ . "/../models/Student.php";
 
-$host = "localhost";
-$port = 3306;
-$database = "nguyenngochuy_mydb1";
-$username = "root";
-$password = "";
+function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES, "UTF-8"); }
 
-$keyword = trim($_GET['keyword'] ?? '');
+$keyword  = trim($_GET["keyword"] ?? "");
 $students = [];
-$error = "";
+$error    = "";
+$conn = null;
+$stmt = null;
 
 try {
-    $dsn = "mysql:host=$host;port=$port;dbname=$database;charset=utf8mb4";
-    $conn = new PDO($dsn, $username, $password);
+    $dsn  = "mysql:host=localhost;port=3306;dbname=nguyenngochuy_mydb1;charset=utf8mb4";
+    $conn = new PDO($dsn, "root", "");
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-    if ($keyword !== '') {
-        $sql = "SELECT * FROM students WHERE fullname LIKE :name ORDER BY id DESC";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute([':name' => "%$keyword%"]);
-    } else {
-        $sql = "SELECT * FROM students ORDER BY id DESC";
-        $stmt = $conn->query($sql);
-    }
+    // Named Parameter + LIKE. Từ khóa rỗng => "%%" => hiển thị toàn bộ danh sách.
+    $sql  = "SELECT * FROM students WHERE fullname LIKE :keyword ORDER BY id";
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([":keyword" => "%" . $keyword . "%"]);
 
+    // Ánh xạ từng dòng thành đối tượng Student
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        $student = new Student(
-            $row['studentcode'],
-            $row['fullname'],
-            $row['phone'],
-            $row['gender']
-        );
-        $student->id = (int)$row['id'];
-        $students[] = $student;
+        $s = new Student($row["studentcode"], $row["fullname"], $row["phone"], $row["gender"]);
+        $s->id = (int)$row["id"];
+        $s->createdAt = $row["created_at"];
+        $students[] = $s;
     }
 } catch (PDOException $e) {
     $error = "Lỗi: " . $e->getMessage();
@@ -45,65 +36,50 @@ try {
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <title>Test PDO 3 - Tìm kiếm sinh viên</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Danh sách sinh viên</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-    <div class="container my-5" style="max-width: 850px;">
-        <div class="card shadow-sm">
-            <div class="card-header bg-dark text-white">
-                <h5 class="mb-0">DANH SÁCH SINH VIÊN (PDO Search)</h5>
-            </div>
-            <div class="card-body">
-                <?php if ($error): ?>
-                    <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
-                <?php endif; ?>
+<body>
+<div class="page-wrap">
+  <div class="panel">
+    <h1 class="page-title mb-3">DANH SÁCH SINH VIÊN</h1>
 
-                <form action="test-pdo3.php" method="get" class="row g-2 mb-3">
-                    <div class="col-md-8">
-                        <input type="text" name="keyword" class="form-control" placeholder="Nhập họ tên sinh viên..." value="<?= htmlspecialchars($keyword) ?>">
-                    </div>
-                    <div class="col-auto">
-                        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                        <a href="test-pdo3.php" class="btn btn-outline-secondary">Làm mới</a>
-                    </div>
-                </form>
+    <form method="get" class="d-flex gap-2">
+      <input type="text" name="keyword" class="form-control" placeholder="Nhập họ tên cần tìm"
+             value="<?= e($keyword) ?>">
+      <button type="submit" class="btn btn-primary text-nowrap">Tìm kiếm</button>
+    </form>
 
-                <p class="text-muted mb-2">Tìm thấy <strong><?= count($students) ?></strong> sinh viên</p>
-
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover align-middle mb-0">
-                        <thead class="table-dark">
-                            <tr>
-                                <th class="text-center">STT</th>
-                                <th>Mã SV</th>
-                                <th>Họ tên</th>
-                                <th>Điện thoại</th>
-                                <th>Giới tính</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (count($students) > 0): ?>
-                                <?php foreach ($students as $i => $sv): ?>
-                                    <tr>
-                                        <td class="text-center"><?= $i + 1 ?></td>
-                                        <td><?= htmlspecialchars($sv->studentCode) ?></td>
-                                        <td><?= htmlspecialchars($sv->fullName) ?></td>
-                                        <td><?= htmlspecialchars($sv->phone) ?></td>
-                                        <td><?= ($sv->gender == 1 || $sv->gender === 'Nam') ? 'Nam' : 'Nữ' ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="5" class="text-center text-danger py-3">Không tìm thấy sinh viên nào!</td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+    <?php if ($error): ?>
+      <div class="alert alert-danger mt-3"><?= e($error) ?></div>
+    <?php else: ?>
+      <p class="result-count">Tìm thấy <?= count($students) ?> sinh viên</p>
+      <div class="table-responsive">
+        <table class="table table-students">
+          <thead>
+            <tr><th>STT</th><th>Mã SV</th><th>Họ tên</th><th>Điện thoại</th><th>Giới tính</th></tr>
+          </thead>
+          <tbody>
+          <?php foreach ($students as $i => $s): ?>
+            <tr>
+              <td><?= $i + 1 ?></td>
+              <td><?= e($s->studentCode) ?></td>
+              <td><?= e($s->fullName) ?></td>
+              <td><?= e($s->phone) ?></td>
+              <td><?= e($s->gender) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          <?php if (!$students): ?>
+            <tr><td colspan="5" class="empty-state">Không có sinh viên phù hợp. Thử từ khóa khác.</td></tr>
+          <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
 </body>
 </html>

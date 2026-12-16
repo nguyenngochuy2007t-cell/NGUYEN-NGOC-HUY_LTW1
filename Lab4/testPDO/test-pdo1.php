@@ -8,12 +8,14 @@ $password = "";
 $statusMsg = "";
 $isSuccess = false;
 $students = [];
+$conn = null;
+$stmt = null;
 
 try {
     $dsn = "mysql:host=$host;port=$port;dbname=$database;charset=utf8mb4";
     $conn = new PDO($dsn, $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    
+
     $isSuccess = true;
     $statusMsg = "Kết nối MySQL thành công!";
 
@@ -21,8 +23,10 @@ try {
     $stmt = $conn->query($sql);
     $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    $statusMsg = "Kết nối thất bại: " . $e->getMessage();
+    $isSuccess = false;
+    $statusMsg = "Lỗi: " . $e->getMessage();
 } finally {
+    // PDO không có close(): gán null để giải phóng Statement và đóng kết nối
     $stmt = null;
     $conn = null;
 }
@@ -31,14 +35,15 @@ try {
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Test PDO 1 - MySQL</title>
-<link href="https://jsdelivr.net" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
     <div class="container my-5" style="max-width: 800px;">
         <div class="card shadow-sm">
             <div class="card-header bg-dark text-white">
-                <h5 class="mb-0">Test PDO 1: Kết nối & Truy vấn MySQL</h5>
+                <h5 class="mb-0">Test PDO 1: Kết nối &amp; Truy vấn MySQL</h5>
             </div>
             <div class="card-body">
                 <div class="alert alert-<?= $isSuccess ? 'success' : 'danger' ?>">
@@ -61,13 +66,20 @@ try {
                             <tbody>
                                 <?php foreach ($students as $sv): ?>
                                     <tr>
-                                        <td><?= $sv['id'] ?></td>
+                                        <td><?= (int)$sv['id'] ?></td>
                                         <td><?= htmlspecialchars($sv['studentcode']) ?></td>
                                         <td><?= htmlspecialchars($sv['fullname']) ?></td>
-                                        <td><?= htmlspecialchars($sv['phone']) ?></td>
+                                        <td><?= htmlspecialchars($sv['phone'] ?? '') ?></td>
                                         <td><?= ($sv['gender'] == 1 || $sv['gender'] === 'Nam') ? 'Nam' : 'Nữ' ?></td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <?php if (!$students): ?>
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">
+                                            Bảng students chưa có dữ liệu.
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
